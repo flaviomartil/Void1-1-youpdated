@@ -1,0 +1,45 @@
+{
+  "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+  "PackageIdentifier": [
+    {
+      "Name": "Microsoft.WindowsTerminal",
+      "Publisher": "Microsoft Corporation",
+      "Source": "msstore",
+      "SourceDetails": {
+        "Name": "winget"
+      }
+    },
+    {
+      "Name": "7z.7z",
+      "Publisher": "7-Zip",
+      "Source": "msstore",
+      "SourceDetails": {
+        "Name": "winget"
+      }
+    },
+    {
+      "Name": "Microsoft.VisualStudioCode",
+      "Publisher": "Microsoft Corporation",
+      "Source": "msstore",
+      "SourceDetails": {
+        "Name": "msstore"
+      }
+    },
+    {
+      "Name": "GitTools.Git.Git",
+      "Publisher": "GitTools",
+      "Source": "msstore",
+      "SourceDetails": {
+        "Name": "winget"
+      }
+    },
+    {
+      "Name": "Adobe.AcrobatReader",
+      "Publisher": "Adobe",
+      "Source": "msstore",
+      "SourceDetails": {
+        "Name": "msstore"
+      }
+    }
+  ]
+}

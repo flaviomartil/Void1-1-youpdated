@@ -1,4 +1,4 @@
-"""`import`: entries read from a package.json, requirements.txt, pyproject.toml, or Brewfile"""
+"""`import`: entries read from a package.json, requirements.txt, pyproject.toml, Brewfile, or winget export"""
 
 from __future__ import annotations
 
@@ -467,7 +467,7 @@ def test_a_file_is_known_by_its_name(tmp_path, name, kind):
 
 @pytest.mark.parametrize("name", ["deps.json", "Brewfile.lock.json", "notes.txt", "constraints.txt"])
 def test_a_file_named_otherwise_needs_a_format(tmp_path, name):
-    with pytest.raises(ConfigError, match=r"name with --format \(package.json \| requirements.txt \| pyproject.toml \| Brewfile\)"):
+    with pytest.raises(ConfigError, match=r"name with --format \(package.json \| requirements.txt \| pyproject.toml \| Brewfile \| winget export\)"):
         file_kind(tmp_path / name)
 
 
@@ -497,6 +497,45 @@ def test_a_pipe_is_read_with_a_format():
     finally:
         os.close(read_end)
     assert found.entries == {"pypi": ["httpx", "rich"]}
+
+# winget export
+
+def winget_export(tmp_path) -> Path:
+    path = tmp_path / "packages.json"
+    path.write_text(
+        json.dumps(
+            {
+                "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+                "PackageIdentifier": [
+                    {"Name": "Microsoft.WindowsTerminal", "Publisher": "Microsoft Corporation", "Source": "msstore", "SourceDetails": {"Name": "winget"}},
+                    {"Name": "7z.7z", "Publisher": "7-Zip", "Source": "msstore", "SourceDetails": {"Name": "winget"}},
+                    {"Name": "Microsoft.VisualStudioCode", "Publisher": "Microsoft Corporation", "Source": "msstore", "SourceDetails": {"Name": "msstore"}},
+                    {"Name": "GitTools.Git.Git", "Publisher": "GitTools", "Source": "msstore", "SourceDetails": {"Name": "winget"}},
+                ],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_winget_export_reads_winget_packages(tmp_path):
+    path = winget_export(tmp_path)
+    found = read(path)
+    # Packages with SourceDetails.Name = "winget" are added under "winget" source
+    # Packages with SourceDetails.Name = "msstore" are skipped
+    assert found.entries == {"winget": ["Microsoft.WindowsTerminal", "7z.7z", "GitTools.Git.Git"]}
+    assert found.skipped == [
+        ("Microsoft.VisualStudioCode", "source is msstore, not winget"),
+        ("Adobe.AcrobatReader", "source is msstore, not winget"),
+    ]
+
+
+def test_winget_export_skips_non_winget_packages(tmp_path):
+    """Packages from msstore source are skipped when SourceDetails.Name is not winget"""
+    path = winget_export(tmp_path)
+
 
 # CLI
 

@@ -15,6 +15,30 @@ from .edit import RULE_KEYS, entry_text
 from .registry import all_sources
 from .sources.base import ConfigEntryError, Source, url_parts
 
+
+def read_winget_export(path: Path, found: Found) -> None:
+    """Read winget export JSON and add packages whose SourceDetails.Name is winget"""
+    try:
+        doc = json.loads(_read(path))
+    except json.JSONDecodeError as exc:
+        raise ConfigError(f"{path} is not valid JSON: {exc}") from exc
+
+    if isinstance(doc, dict):
+        packages = doc.get("PackageIdentifier") or doc.get("packageIdentifier") or []
+    elif isinstance(doc, list):
+        packages = doc
+    else:
+        raise ConfigError(f"{path} is not a winget export file")
+
+    for pkg in packages:
+        source_details = pkg.get("SourceDetails", {})
+        if source_details.get("Name") != "winget":
+            found.skip(pkg.get("Name", "unknown"), f"source is {source_details.get('Name', 'unknown')}, not winget")
+            continue
+        name = pkg.get("Name", "")
+        if name:
+            found.add("winget", name)
+
 # package.json sections that list packages
 NPM_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies")
 # npm package names, old ones with capitals included
@@ -92,6 +116,14 @@ def read_file(path: Path, found: Found, fallback: str | None = None) -> None:
 
 
 def file_kind(path: Path, fallback: str | None = None) -> str:
+    # check for winget export by $schema URL
+    try:
+        doc = json.loads(_read(path))
+    except (json.JSONDecodeError, ConfigError):
+        pass
+    else:
+        if isinstance(doc, dict) and doc.get("$schema") == "https://aka.ms/winget-packages.schema.2.0.json":
+            return "winget export"
     name = path.name.lower()
     if name == "package.json":
         return "package.json"
@@ -433,4 +465,5 @@ READERS: dict[str, Callable[[Path, Found], None]] = {
     "requirements.txt": read_requirements,
     "pyproject.toml": read_pyproject,
     "Brewfile": read_brewfile,
+    "winget export": read_winget_export,
 }

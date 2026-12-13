@@ -125,6 +125,7 @@ If the config is written in a way these can't edit safely, they refuse and say t
 - **requirements.txt**: each requirement, under `pypi`, following `-r` includes. Versions, extras, and markers are dropped. A file that installs from another index (`--index-url`, `--no-index`) is skipped, since PyPI's package of the same name may be a different one; `--extra-index-url` is shown as a warning.
 - **pyproject.toml**: `[project]` `dependencies` and `optional-dependencies` extras, and every `[dependency-groups]` group, under `pypi`. A dependency uv gets elsewhere through `[tool.uv.sources]` (git, URL, path, workspace, or a non-PyPI index) is skipped. Any other uv index is shown as a warning. Dependencies the build backend fills in (`dynamic`) and Poetry's `[tool.poetry]` tables aren't read, with a warning.
 - **Brewfile**: `brew` lines as formulae and `cask` lines as casks, under `homebrew`.
+- **winget export**: `youpdated import --format winget export <file>` reads a `winget export -o packages.json` file and adds packages whose `SourceDetails.Name` is `winget` under the `winget` source. Packages from other sources (like `msstore`) are skipped.
 
 If a dependency is found that no source can watch, it is listed as skipped: a dependency installed from a path, URL, git repo, editable install, formula from a third-party tap, or `mas` and `vscode` lines.
 
